@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from eval_cases import format_case_failure, select_cases
+from eval_cases import format_case_failure, has_execution_error, select_cases
 
 
 def test_selects_consecutive_rows_from_the_offset() -> None:
@@ -43,6 +43,18 @@ def test_rejects_a_case_count_larger_than_a_small_dataset() -> None:
 def test_rejects_an_empty_dataset() -> None:
     with pytest.raises(ValueError, match="empty"):
         select_cases([], case_count=1, offset=0)
+
+
+def test_completed_evaluation_does_not_fail_the_workflow() -> None:
+    assert not has_execution_error(status="completed", error=None)
+
+
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [("failed", "judge unavailable"), ("failed", None), ("completed", "judge unavailable")],
+)
+def test_execution_errors_fail_the_workflow(status: str, error: str | None) -> None:
+    assert has_execution_error(status=status, error=error)
 
 
 def test_failure_names_the_failing_evaluators_and_links_the_report() -> None:

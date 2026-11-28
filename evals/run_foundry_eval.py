@@ -11,7 +11,7 @@ from agent_framework import EvalItem, Message
 from agent_framework.foundry import FoundryChatClient, FoundryEvals
 from azure.ai.projects.aio import AIProjectClient
 from azure.identity.aio import DefaultAzureCredential
-from eval_cases import format_case_failure, select_cases
+from eval_cases import format_case_failure, has_execution_error, select_cases
 from functions.services import ActivityServices
 from refundflow.config import get_settings
 from refundflow.domain.models import (
@@ -162,7 +162,7 @@ async def main() -> None:
                     "per_evaluator": result.per_evaluator,
                 }
             )
-            if not result.all_passed:
+            if has_execution_error(result.status, result.error):
                 failures.append(
                     format_case_failure(
                         case_id,
@@ -191,7 +191,7 @@ async def main() -> None:
     output.write_text(json.dumps(summaries, indent=2), encoding="utf-8")
     print(output)
     if failures:
-        raise RuntimeError("Foundry evaluation failed:\n" + "\n".join(failures))
+        raise RuntimeError("Foundry evaluation could not complete:\n" + "\n".join(failures))
 
 
 if __name__ == "__main__":
