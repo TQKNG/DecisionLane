@@ -20,6 +20,11 @@ def select_cases(rows: Sequence[T], case_count: int, offset: int) -> list[T]:
     return [rows[(offset + index) % len(rows)] for index in range(case_count)]
 
 
+def has_execution_error(status: str | None, error: str | None) -> bool:
+    """Fail the workflow only when Foundry could not complete an evaluation."""
+    return status != "completed" or bool(error)
+
+
 def format_case_failure(
     case_id: str,
     *,
