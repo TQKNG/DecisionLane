@@ -32,26 +32,6 @@ with governance embedded throughout the workflow.
 
 <img width="5820" height="2708" alt="systemArchitecture" src="https://github.com/user-attachments/assets/dc5f8749-4ddc-4cab-b5c3-848890fd05a6" />
 
-### Assessment agent graph
-
-The refund assessment workflow validates evidence, retrieves policy passages, asks the model for an assessment, and checks the result before returning it to the Durable Functions workflow.
-The graph below is generated from [`build_assessment_workflow`](backend/src/refundflow/workflows/assessment.py) using Microsoft Agent Framework's `WorkflowViz(workflow).to_mermaid()`.
-
-```mermaid
-flowchart TD
-  validate_evidence["validate_evidence (Start)"];
-  retrieve_policy["retrieve_policy"];
-  assess_claim["assess_claim"];
-  guard_assessment["guard_assessment"];
-  validate_evidence --> retrieve_policy;
-  retrieve_policy --> assess_claim;
-  assess_claim --> guard_assessment;
-```
-
-Only `assess_claim` invokes the AI agent; the other executors perform input checks, policy retrieval, and output safeguards.
-This graph shows executor connections, while validation failures and checks inside each executor are defined in the linked implementation.
-Human approval and refund execution remain outside the assessment graph and are coordinated by Durable Functions.
-
 ## Technology Stack
 ![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
