@@ -32,55 +32,25 @@ with governance embedded throughout the workflow.
 
 <img width="5820" height="2708" alt="systemArchitecture" src="https://github.com/user-attachments/assets/dc5f8749-4ddc-4cab-b5c3-848890fd05a6" />
 
-### Where the agent fits
-
-Durable Functions coordinates the claim lifecycle; the assessment agent graph handles one stage within it.
-This simplified path shows a claim whose evidence passes validation and whose refund is approved.
-
-```mermaid
-flowchart LR
-  api["Claim submitted<br/>FastAPI"]
-  subgraph durable["Claim lifecycle - Azure Durable Functions"]
-    evidence["Process and<br/>check evidence"]
-    assessment["Assessment<br/>agent graph"]
-    review["Wait for<br/>human review"]
-    refund["Execute refund<br/>Stripe"]
-    evidence --> assessment
-    assessment --> review
-    review -->|Approved| refund
-  end
-  api --> evidence
-  classDef assessmentStage fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px
-  class assessment assessmentStage
-```
-
-**Zoom into the blue stage:** [Assessment agent graph](#assessment-agent-graph).
-Rejected claims, requests for more information, and timeouts do not follow this approved-refund path.
-
 ### Assessment agent graph
 
-The blue stage above expands into the four executors below, from evidence input to a checked recommendation.
-The connections come from [`build_assessment_workflow`](backend/src/refundflow/workflows/assessment.py), exported with Microsoft Agent Framework's `WorkflowViz(workflow).to_mermaid()` and given readable display labels.
+The refund assessment workflow validates evidence, retrieves policy passages, asks the model for an assessment, and checks the result before returning it to the Durable Functions workflow.
+The graph below is generated from [`build_assessment_workflow`](backend/src/refundflow/workflows/assessment.py) using Microsoft Agent Framework's `WorkflowViz(workflow).to_mermaid()`.
 
 ```mermaid
-flowchart LR
-  validate_evidence["1. Validate evidence<br/>Check inputs and safety"];
-  retrieve_policy["2. Retrieve policy<br/>Find relevant policy passages"];
-  assess_claim["3. AI assessment<br/>Draft a recommendation"];
-  guard_assessment["4. Guard assessment<br/>Check citations and amount"];
+flowchart TD
+  validate_evidence["validate_evidence (Start)"];
+  retrieve_policy["retrieve_policy"];
+  assess_claim["assess_claim"];
+  guard_assessment["guard_assessment"];
   validate_evidence --> retrieve_policy;
   retrieve_policy --> assess_claim;
   assess_claim --> guard_assessment;
-  classDef executor fill:#dbeafe,stroke:#2563eb,color:#172554
-  classDef model fill:#ede9fe,stroke:#7c3aed,color:#2e1065,stroke-width:2px
-  class validate_evidence,retrieve_policy,guard_assessment executor
-  class assess_claim model
 ```
 
-**Purple = model call. Blue = input checks, policy retrieval, or output safeguards.**
-Only `assess_claim` invokes the AI agent.
-The graph returns a recommendation to Durable Functions, which waits for the required human approvals before executing a refund.
-Executor-level validation failures stop assessment and are omitted from this topology view; the linked implementation defines those checks.
+Only `assess_claim` invokes the AI agent; the other executors perform input checks, policy retrieval, and output safeguards.
+This graph shows executor connections, while validation failures and checks inside each executor are defined in the linked implementation.
+Human approval and refund execution remain outside the assessment graph and are coordinated by Durable Functions.
 
 ## Technology Stack
 ![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)
