@@ -59,6 +59,22 @@ Use graphify path "<A>" "<B>" and graphify explain "<concept>" for focused quest
 Dirty graphify output is not a reason to skip graphify.
 After modifying code, run graphify update . from the repository root.
 
+## Review guidelines
 
+Report only problems the change introduces or worsens, with the file, the trigger, the impact, and a suggested fix.
+Rank each finding:
 
+- P1: unauthorized access, data exposure, data corruption, wrong refunds or payments, outage, or a broken critical workflow. Fix before merge.
+- P2: incorrect behavior or a security weakness under realistic conditions. Fix before merge unless the maintainer accepts it.
+- P3: minor edge case or maintainability defect. Does not block the merge.
 
+Check in particular:
+
+- Refund approval and execution still require human authorization; AI output stays a recommendation.
+- Authentication and role checks are enforced by the backend on every affected route.
+- Claim text and uploaded evidence are treated as untrusted input, including as input to AI prompts.
+- Payment, email, and webhook handling stays correct under retries and duplicate delivery.
+- Durable orchestrators stay deterministic, with no network, database, Blob, payment, or email calls.
+- Secrets, signed URLs, and customer data do not appear in code, logs, tests, or documentation.
+- Workflow and infrastructure changes keep least privilege and do not expose credentials or private files.
+- Behavior changes have tests, and generated files are updated through their generators.
