@@ -58,6 +58,7 @@ Explain the problem, the approach, and any tradeoffs.
 List the checks you ran and note any that could not run, including the reason.
 Include screenshots for visible UI changes and describe any configuration or migration steps reviewers need.
 Keep unrelated edits out of the pull request and respond to review feedback constructively.
+See [Codex pull request review](docs/codex-review.md) for the advisory automated review.
 
 Use `type(scope): summary` for commit messages when practical, such as `fix(api): reject invalid evidence` or `docs: clarify deployment setup`.
 Release notes and version bumps are generated from commit messages on `master`, so keep commits and squash-merge pull request titles in Conventional Commits form.
