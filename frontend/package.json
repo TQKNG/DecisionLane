@@ -34,7 +34,7 @@
     "eslint-config-next": "16.5.1",
     "tailwindcss": "^4",
     "typescript": "^6",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.11"
   },
   "packageManager": "pnpm@11.21.0"
 }
