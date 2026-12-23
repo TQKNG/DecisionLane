@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.3](https://github.com/TQKNG/DecisionLane/compare/v1.0.2...v1.0.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **backend:** resolve Pillow-related vulnerabilities ([#62](https://github.com/TQKNG/DecisionLane/issues/62)) ([4d60bc7](https://github.com/TQKNG/DecisionLane/commit/4d60bc7cf766ae15b96353a82caf89c0fc6035fa))
+
 ## [1.0.2](https://github.com/TQKNG/DecisionLane/compare/v1.0.1...v1.0.2) (2026-11-28)
 
 
