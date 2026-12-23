@@ -43,6 +43,15 @@ def test_valid_jpeg_is_accepted() -> None:
     assert result == "image/jpeg"
 
 
+def test_valid_webp_is_accepted() -> None:
+    buffer = BytesIO()
+    Image.new("RGB", (2, 2), color="green").save(buffer, format="WEBP")
+
+    result = validate_uploaded_file(buffer.getvalue(), "image/webp")
+
+    assert result == "image/webp"
+
+
 def test_empty_file_is_rejected() -> None:
     with pytest.raises(ValueError, match="empty"):
         validate_uploaded_file(b"", "image/png")
