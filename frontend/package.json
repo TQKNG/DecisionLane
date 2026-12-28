@@ -1,6 +1,6 @@
 {
   "name": "frontend",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -11,30 +11,30 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@azure/msal-browser": "^5.27.0",
-    "@azure/msal-react": "^5.7.4",
-    "@radix-ui/react-slot": "^1.2.4",
-    "@reduxjs/toolkit": "^2.14.0",
+    "@azure/msal-browser": "^5.32.0",
+    "@azure/msal-react": "^5.9.1",
+    "@radix-ui/react-slot": "^1.5.4",
+    "@reduxjs/toolkit": "^2.16.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "next": "16.4.5",
+    "next": "16.5.3",
     "next-themes": "^0.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-redux": "^9.3.1",
-    "tailwind-merge": "^3.3.0"
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.4",
     "@tailwindcss/turbopack": "^4",
-    "@types/node": "^20",
+    "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.5",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "vitest": "^3.2.7"
+    "typescript": "^6",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.21.0"
 }

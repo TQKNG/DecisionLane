@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "refundflow"
-version = "1.0.2"
+version = "1.0.4"
 description = "DecisionLane refund claim validation and approval workflow"
 requires-python = ">=3.11,<3.12"
 dependencies = [
@@ -27,7 +27,7 @@ dependencies = [
   "fastapi>=0.115,<1",
   "httpx>=0.28,<1",
   "orjson>=3.10,<4",
-  "pillow>=11,<12",
+  "pillow>=13,<14",
   "pypdfium2>=4.30,<5",
   "pydantic>=2.10,<3",
   "pydantic-settings>=2.7,<3",
@@ -43,7 +43,7 @@ dev = [
   "httpx",
   "mypy>=1.15,<3",
   "pytest>=8.3,<9",
-  "pytest-asyncio>=0.25,<1",
+  "pytest-asyncio>=0.25,<2",
   "pytest-cov>=6,<7",
   "ruff>=0.9,<1",
 ]
