@@ -41,10 +41,10 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "httpx",
-  "mypy>=1.15,<2",
+  "mypy>=1.15,<3",
   "pytest>=8.3,<9",
   "pytest-asyncio>=0.25,<2",
-  "pytest-cov>=6,<7",
+  "pytest-cov>=6,<8",
   "ruff>=0.9,<1",
 ]
 
