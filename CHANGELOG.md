@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.0.4](https://github.com/TQKNG/DecisionLane/compare/v1.0.3...v1.0.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **frontend:** resolve cross-spawn command injection vulnerabilities ([#65](https://github.com/TQKNG/DecisionLane/issues/65)) ([5bb7fa5](https://github.com/TQKNG/DecisionLane/commit/5bb7fa56de662bca2859e65301a14fb815ff8e05))
+
+## [1.0.3](https://github.com/TQKNG/DecisionLane/compare/v1.0.2...v1.0.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **backend:** resolve Pillow-related vulnerabilities ([#62](https://github.com/TQKNG/DecisionLane/issues/62)) ([4d60bc7](https://github.com/TQKNG/DecisionLane/commit/4d60bc7cf766ae15b96353a82caf89c0fc6035fa))
+
 ## [1.0.2](https://github.com/TQKNG/DecisionLane/compare/v1.0.1...v1.0.2) (2026-11-28)
 
 
