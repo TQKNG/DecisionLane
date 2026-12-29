@@ -46,11 +46,12 @@ From `frontend/`:
 ```bash
 pnpm lint
 pnpm typecheck
+pnpm test
 pnpm build
 ```
 
 From the repository root, run `PYTHONPATH=backend/src python evals/run_local_gates.py` for changes affecting assessment behavior.
-For infrastructure changes, run `bicep build infra/main.bicep`.
+For infrastructure changes, run `az bicep build --file infra/main.bicep`.
 
 ## Submit a pull request
 
