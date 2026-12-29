@@ -250,7 +250,7 @@
 - Branch naming policy: `<type>/<issue-number>-<short-slug>` from `master`, such as `fix/61-resolve-pillow-related-vulnerabilities`.
 - Commit convention: Conventional Commits (`type(scope): summary`); release-please builds versions and `CHANGELOG.md` from them.
 - Merge strategy: squash merge, with the pull request title as the commit title.
-- Pull request review policy: pull request required with passing `backend`, `frontend`, and `infrastructure` checks and resolved conversations; the Codex GitHub app posts advisory reviews.
+- Pull request review policy: pull request required with passing `backend`, `frontend`, and `infrastructure` checks and resolved conversations; `.github/workflows/codex-review.yml` (see `docs/codex-review.md`) and the Codex GitHub app post advisory reviews that never gate merges.
 - Keep each change focused and reviewable.
 - Use `.github/pull_request_template.md` for every pull request.
 - Link the issue or specification when one exists.
