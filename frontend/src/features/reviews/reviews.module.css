@@ -41,6 +41,8 @@
 .preview { width: 100%; max-height: 640px; min-height: 320px; border: 1px solid var(--border); border-radius: var(--radius-control); object-fit: contain; background: var(--muted); }
 
 .decisionForm { display: grid; gap: var(--space-4); }
+.decisionSuccess { display: grid; gap: var(--space-3); }
+.decisionActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .choices { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
 .choices legend { margin-bottom: var(--space-2); font-weight: 620; }
 .choice { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border: 1.5px solid var(--border); border-radius: var(--radius-control); cursor: pointer; }

@@ -1,3 +1,5 @@
+import { sortClaimsByUpdated } from "@/features/claims/status";
+import type { RefundClaim } from "@/features/claims/types";
 import { REVIEW_DECISIONS, type ApprovalRecord, type ReviewDecision, type ReviewDetail } from "@/features/reviews/types";
 
 // Limits mirror ApprovalRequest in backend/api/routers/reviews.py.
@@ -20,6 +22,11 @@ export function validateDecisionForm(values: DecisionFormValues): DecisionFormEr
     if (comment.length < COMMENT_MIN_LENGTH) errors.comment = `Explain your decision in at least ${COMMENT_MIN_LENGTH} characters.`;
     else if (comment.length > COMMENT_MAX_LENGTH) errors.comment = `Keep the explanation under ${COMMENT_MAX_LENGTH} characters.`;
     return errors;
+}
+
+export function nextReviewClaim(claims: readonly RefundClaim[], currentClaimId: string): RefundClaim | undefined {
+    const pendingClaims = claims.filter((claim) => claim.status === "pending_approval" && claim.id !== currentClaimId);
+    return sortClaimsByUpdated(pendingClaims).reverse()[0];
 }
 
 export interface ReviewProgress {

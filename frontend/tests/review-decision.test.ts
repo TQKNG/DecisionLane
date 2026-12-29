@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMMENT_MAX_LENGTH, formatPercent, reviewProgress, validateDecisionForm } from "@/features/reviews/decision";
+import { COMMENT_MAX_LENGTH, formatPercent, nextReviewClaim, reviewProgress, validateDecisionForm } from "@/features/reviews/decision";
 import { claimIdFromReviewPath, reviewDetailHref } from "@/features/reviews/routes";
 import type { ApprovalRecord, ReviewDetail } from "@/features/reviews/types";
 import { REVIEW_DETAIL } from "./support/review-fixtures";
@@ -47,6 +47,25 @@ describe("reviewProgress", () => {
 
     it("closes decisions once the claim leaves pending approval", () => {
         expect(reviewProgress(review({ status: "rejected", approvals: [approval("reviewer-a", "reject")] }), "reviewer-b")).toMatchObject({ canDecide: false, awaitingSecondReviewer: false });
+    });
+});
+
+describe("nextReviewClaim", () => {
+    it("chooses the oldest pending claim after excluding the current claim", () => {
+        const newer = { ...REVIEW_DETAIL.claim, id: "claim-newer", updated_at: "2026-01-05T12:00:00Z" };
+        const older = { ...REVIEW_DETAIL.claim, id: "claim-older", updated_at: "2026-01-01T12:00:00Z" };
+
+        expect(nextReviewClaim([newer, REVIEW_DETAIL.claim, older], REVIEW_DETAIL.claim.id)?.id).toBe(older.id);
+    });
+
+    it("returns no claim when the current claim is the only one pending", () => {
+        expect(nextReviewClaim([REVIEW_DETAIL.claim], REVIEW_DETAIL.claim.id)).toBeUndefined();
+    });
+
+    it("ignores claims that are no longer awaiting review", () => {
+        const approved = { ...REVIEW_DETAIL.claim, id: "claim-approved", status: "approved" as const };
+
+        expect(nextReviewClaim([approved], REVIEW_DETAIL.claim.id)).toBeUndefined();
     });
 });
 

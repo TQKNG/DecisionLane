@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TextareaField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { presentClaimStatus } from "@/features/claims/status";
-import { useDecideReviewMutation } from "@/features/reviews/api";
-import { COMMENT_MAX_LENGTH, EMPTY_DECISION_FORM, reviewProgress, validateDecisionForm, type DecisionFormErrors, type DecisionFormValues } from "@/features/reviews/decision";
+import { useDecideReviewMutation, useListReviewClaimsQuery } from "@/features/reviews/api";
+import { COMMENT_MAX_LENGTH, EMPTY_DECISION_FORM, nextReviewClaim, reviewProgress, validateDecisionForm, type DecisionFormErrors, type DecisionFormValues } from "@/features/reviews/decision";
+import { reviewDetailHref, REVIEW_HOME } from "@/features/reviews/routes";
 import type { ReviewDecision, ReviewDetail } from "@/features/reviews/types";
 import { isApiError } from "@/lib/api/base-query";
 import styles from "./reviews.module.css";
@@ -17,6 +19,7 @@ const DECISION_OPTIONS: readonly { value: ReviewDecision; label: string; descrip
     { value: "approve", label: "Approve", description: "Agree with a refund for this claim." },
     { value: "reject", label: "Reject", description: "Decline the claim. The customer is notified." },
 ];
+const BACK_TO_QUEUE = <Button asChild variant="outline" size="pill"><Link href={REVIEW_HOME}>Back to the review queue</Link></Button>;
 
 function decisionLabel(decision: string) {
     return decision === "approve" ? { label: "Approved", variant: "success" as const } : { label: "Rejected", variant: "destructive" as const };
@@ -27,7 +30,12 @@ export function DecisionPanel({ review, reviewerId, onDecided }: { review: Revie
     const [values, setValues] = useState<DecisionFormValues>(EMPTY_DECISION_FORM);
     const [errors, setErrors] = useState<DecisionFormErrors>({});
     const [decide, { isLoading, error, isSuccess, reset }] = useDecideReviewMutation();
+    const { data: pendingClaims, error: queueError, isFetching: isFetchingQueue, refetch: refetchQueue } = useListReviewClaimsQuery(
+        { status: "pending_approval" },
+        { skip: !isSuccess, refetchOnMountOrArgChange: true },
+    );
     const status = presentClaimStatus(review.claim.status);
+    const nextClaim = pendingClaims ? nextReviewClaim(pendingClaims, review.claim.id) : undefined;
 
     async function submit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -39,8 +47,23 @@ export function DecisionPanel({ review, reviewerId, onDecided }: { review: Revie
     }
 
     let action: React.ReactNode;
-    if (progress.yourDecision) action = <Notice variant="success">You {progress.yourDecision.decision === "approve" ? "approved" : "rejected"} this claim.{progress.awaitingSecondReviewer && " It now needs a decision from a second reviewer."}</Notice>;
-    else if (isSuccess) action = <Notice variant="info">Your decision was sent. This page updates when the workflow records it.</Notice>;
+    if (isSuccess) action = <div className={styles.decisionSuccess}>
+        <Notice variant="info">Your decision was sent. This page updates when the workflow records it.</Notice>
+        {queueError ? <>
+            <Notice variant="warning">We could not load the review queue. Retry before opening another claim.</Notice>
+            <div className={styles.decisionActions}>
+                <Button type="button" variant="outline" size="pill" onClick={() => void refetchQueue()}>Try again</Button>
+                {BACK_TO_QUEUE}
+            </div>
+        </> : isFetchingQueue ? <>
+            <p className={styles.muted} role="status">Finding the next claim...</p>
+            <div className={styles.decisionActions}>{BACK_TO_QUEUE}</div>
+        </> : nextClaim ? <div className={styles.decisionActions}>
+            <Button asChild size="pill"><a href={`${reviewDetailHref(nextClaim.id)}#review-title`}>Next claim</a></Button>
+            {BACK_TO_QUEUE}
+        </div> : <Notice variant="info">Queue is clear. <Link href={REVIEW_HOME}>Back to the review queue</Link></Notice>}
+    </div>;
+    else if (progress.yourDecision) action = <Notice variant="success">You {progress.yourDecision.decision === "approve" ? "approved" : "rejected"} this claim.{progress.awaitingSecondReviewer && " It now needs a decision from a second reviewer."}</Notice>;
     else if (!progress.canDecide) action = <Notice variant="info">This claim is not awaiting a decision. Current status: {status.label}.</Notice>;
     else action = <form className={styles.decisionForm} onSubmit={(event) => void submit(event)} noValidate>
         {progress.awaitingSecondReviewer && <Notice variant="info">Another reviewer approved this claim. Your decision completes the review.</Notice>}

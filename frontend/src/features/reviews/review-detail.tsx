@@ -67,7 +67,7 @@ export function ReviewDetailView() {
 
     return <>
         <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href={REVIEW_HOME}>Review queue</Link><span aria-hidden="true">/</span><span aria-current="page">{claimId ?? "Claim"}</span></nav>
-        <header className="dl-page-head"><div><h1 className={styles.title}>{claimId ? `Review ${claimId}` : "Review"}</h1><p>Check the assessment against the evidence before you decide.</p></div></header>
+        <header className="dl-page-head"><div><h1 id="review-title" tabIndex={-1} className={styles.title}>{claimId ? `Review ${claimId}` : "Review"}</h1><p>Check the assessment against the evidence before you decide.</p></div></header>
         <div aria-busy={isFetching}>{content}</div>
     </>;
 }

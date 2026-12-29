@@ -34,19 +34,30 @@ describe("getReview", () => {
 });
 
 describe("decideReview", () => {
-    it("posts the decision and refreshes the review", async () => {
+    it("posts the decision and refreshes the review and queue", async () => {
         let reviewLoads = 0;
+        let queueLoads = 0;
         const { store, requests } = createApiHarness((request) => {
             if (request.method === "POST") return jsonResponse(202, { status: "accepted" });
+            if (request.url.endsWith("/v1/claims?status=pending_approval")) {
+                queueLoads += 1;
+                return jsonResponse(200, [REVIEW_DETAIL.claim]);
+            }
             reviewLoads += 1;
             return jsonResponse(200, REVIEW_DETAIL);
         });
         const subscription = store.dispatch(reviewsApi.endpoints.getReview.initiate("claim-test-001"));
+        const queueSubscription = store.dispatch(reviewsApi.endpoints.listReviewClaims.initiate({ status: "pending_approval" }));
         await subscription;
+        await queueSubscription;
 
         const result = await store.dispatch(reviewsApi.endpoints.decideReview.initiate({ claimId: "claim-test-001", decision: "approve", comment: "Evidence matches the order." }));
-        await vi.waitFor(() => expect(reviewLoads).toBe(2));
+        await vi.waitFor(() => {
+            expect(reviewLoads).toBe(2);
+            expect(queueLoads).toBe(2);
+        });
         subscription.unsubscribe();
+        queueSubscription.unsubscribe();
 
         expect(result.data).toEqual({ status: "accepted" });
         const post = requests.find((request) => request.method === "POST");
