@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,28 +26,36 @@ interface LoadedEvidence {
     contentType: string;
 }
 
-function EvidenceItem({ item }: { item: ReviewEvidenceDocument }) {
+interface EvidenceItemHandle {
+    show: () => void;
+}
+
+function EvidenceItem({ item, ref }: { item: ReviewEvidenceDocument; ref: Ref<EvidenceItemHandle> }) {
     const { document, classification } = item;
     const [loaded, setLoaded] = useState<LoadedEvidence | null>(null);
     const [previewing, setPreviewing] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const itemRef = useRef<HTMLLIElement>(null);
+    const loadRef = useRef<Promise<LoadedEvidence | null> | null>(null);
     const urlRef = useRef<string | null>(null);
+    const canPreview = PREVIEW_TYPES.has(document.content_type);
 
     useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
 
-    async function load(): Promise<LoadedEvidence | null> {
-        if (loaded) return loaded;
+    async function fetchEvidence(): Promise<LoadedEvidence | null> {
         setError("");
         setLoading(true);
         try {
             const blob = await downloadEvidence(EVIDENCE_SERVICES, item.download_path);
-            const contentType = PREVIEW_TYPES.has(document.content_type) ? document.content_type : "application/octet-stream";
+            if (!itemRef.current) return null;
+            const contentType = canPreview ? document.content_type : "application/octet-stream";
             const next = { url: URL.createObjectURL(new Blob([blob], { type: contentType })), contentType };
             urlRef.current = next.url;
             setLoaded(next);
             return next;
         } catch (cause) {
+            loadRef.current = null;
             setError(isApiError(cause) ? cause.detail : "We could not load this evidence. Please try again.");
             return null;
         } finally {
@@ -55,13 +63,23 @@ function EvidenceItem({ item }: { item: ReviewEvidenceDocument }) {
         }
     }
 
-    async function preview() {
-        if (previewing) return setPreviewing(false);
-        if (await load()) setPreviewing(true);
+    async function openPreview() {
+        if (await (loadRef.current ??= fetchEvidence())) setPreviewing(true);
     }
 
+    useImperativeHandle(ref, () => ({
+        show() {
+            const element = itemRef.current;
+            if (!element) return;
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            element.focus({ preventScroll: true });
+            element.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
+            if (canPreview) void openPreview();
+        },
+    }));
+
     async function download() {
-        const evidence = await load();
+        const evidence = await (loadRef.current ??= fetchEvidence());
         if (!evidence) return;
         const link = window.document.createElement("a");
         link.href = evidence.url;
@@ -69,16 +87,14 @@ function EvidenceItem({ item }: { item: ReviewEvidenceDocument }) {
         link.click();
     }
 
-    const canPreview = PREVIEW_TYPES.has(document.content_type);
-
-    return <li className={styles.evidenceItem}>
+    return <li ref={itemRef} tabIndex={-1} aria-label={document.file_name} className={styles.evidenceItem}>
         <div className={styles.evidenceHead}>
             <div>
                 <p className={styles.fileName}>{document.file_name}</p>
                 <p className={styles.muted}>{formatFileSize(document.size_bytes)}, {document.content_type}</p>
             </div>
             <div className={styles.evidenceActions}>
-                {canPreview && <Button type="button" variant="outline" size="sm" disabled={loading} aria-expanded={previewing} onClick={() => void preview()}>{loading ? "Loading..." : previewing ? "Hide preview" : "Preview"}</Button>}
+                {canPreview && <Button type="button" variant="outline" size="sm" disabled={loading} aria-expanded={previewing} onClick={() => previewing ? setPreviewing(false) : void openPreview()}>{loading ? "Loading..." : previewing ? "Hide preview" : "Preview"}</Button>}
                 <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={() => void download()}>Download</Button>
             </div>
         </div>
@@ -97,9 +113,19 @@ function EvidenceItem({ item }: { item: ReviewEvidenceDocument }) {
     </li>;
 }
 
-export function EvidencePanel({ documents }: { documents: readonly ReviewEvidenceDocument[] }) {
+export interface EvidencePanelHandle {
+    showEvidence: (documentId: string) => void;
+}
+
+export function EvidencePanel({ documents, ref }: { documents: readonly ReviewEvidenceDocument[]; ref: Ref<EvidencePanelHandle> }) {
+    const items = useRef(new Map<string, EvidenceItemHandle>());
+    useImperativeHandle(ref, () => ({ showEvidence: (documentId) => items.current.get(documentId)?.show() }), []);
+
     return <Card className={styles.section} aria-labelledby="evidence-title">
         <h2 id="evidence-title">Evidence</h2>
-        {documents.length ? <ul className={styles.evidenceList}>{documents.map((item) => <EvidenceItem key={item.document.id} item={item} />)}</ul> : <p className={styles.muted}>No evidence was submitted with this claim.</p>}
+        {documents.length ? <ul className={styles.evidenceList}>{documents.map((item) => <EvidenceItem key={item.document.id} item={item} ref={(handle) => {
+            if (handle) items.current.set(item.document.id, handle);
+            else items.current.delete(item.document.id);
+        }} />)}</ul> : <p className={styles.muted}>No evidence was submitted with this claim.</p>}
     </Card>;
 }

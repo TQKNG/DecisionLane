@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { formatAmount } from "@/features/claims/format";
@@ -15,7 +16,12 @@ function criterionStatus(status: string) {
     return CRITERION_STATUS[status as CriterionStatus] ?? { label: status, variant: "neutral" as const };
 }
 
-export function AssessmentPanel({ assessment, currency, documents }: { assessment: AssessmentResult; currency: string; documents: readonly ReviewEvidenceDocument[] }) {
+export function AssessmentPanel({ assessment, currency, documents, onShowEvidence }: {
+    assessment: AssessmentResult;
+    currency: string;
+    documents: readonly ReviewEvidenceDocument[];
+    onShowEvidence: (documentId: string) => void;
+}) {
     const fileNames = new Map(documents.map((item) => [item.document.id, item.document.file_name]));
     return <Card className={styles.section} aria-labelledby="assessment-title">
         <div className={styles.sectionHead}>
@@ -31,11 +37,17 @@ export function AssessmentPanel({ assessment, currency, documents }: { assessmen
         {assessment.criteria.length > 0 && <ol className={styles.criteria} aria-label="Assessment criteria">
             {assessment.criteria.map((criterion, index) => {
                 const status = criterionStatus(criterion.status);
-                const evidence = criterion.evidence_document_ids.map((id) => fileNames.get(id) ?? id);
+                const evidenceIds = criterion.evidence_document_ids;
                 return <li key={`${criterion.name}-${index}`} className={styles.criterion}>
                     <div className={styles.criterionHead}><h3>{criterion.name}</h3><Badge variant={status.variant}>{status.label}</Badge></div>
                     <p>{criterion.explanation}</p>
-                    {evidence.length > 0 && <p className={styles.muted}>Evidence: {evidence.join(", ")}</p>}
+                    {evidenceIds.length > 0 && <p className={styles.muted}>Evidence: {evidenceIds.map((id, citationIndex) => {
+                        const fileName = fileNames.get(id);
+                        return <Fragment key={`${id}-${citationIndex}`}>
+                            {citationIndex > 0 && ", "}
+                            {fileName === undefined ? id : <button type="button" className={styles.evidenceCitation} aria-label={`Show evidence ${fileName}`} onClick={() => onShowEvidence(id)}>{fileName}</button>}
+                        </Fragment>;
+                    })}</p>}
                     {criterion.citations.map((citation) => <figure key={`${citation.policy_id}-${citation.chunk_id}`} className={styles.citation}>
                         <blockquote>{citation.quote}</blockquote>
                         <figcaption>{citation.title}, policy {citation.policy_id} version {citation.policy_version}</figcaption>

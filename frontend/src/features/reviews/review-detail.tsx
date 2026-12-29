@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRef } from "react";
 import { skipToken } from "@reduxjs/toolkit/query/react";
 import { ApiErrorState } from "@/components/api-error-state";
 import { useSession } from "@/components/providers";
@@ -15,7 +16,7 @@ import { shouldPollClaim } from "@/features/claims/status";
 import { useGetReviewQuery } from "@/features/reviews/api";
 import { AssessmentPanel } from "@/features/reviews/assessment-panel";
 import { DecisionPanel } from "@/features/reviews/decision-panel";
-import { EvidencePanel } from "@/features/reviews/evidence-panel";
+import { EvidencePanel, type EvidencePanelHandle } from "@/features/reviews/evidence-panel";
 import { STAFF_FORBIDDEN_MESSAGES } from "@/features/reviews/review-queue";
 import { claimIdFromReviewPath, REVIEW_HOME } from "@/features/reviews/routes";
 import type { RefundClaim } from "@/features/claims/types";
@@ -41,6 +42,7 @@ function ClaimPanel({ claim }: { claim: RefundClaim }) {
 }
 
 export function ReviewDetailView() {
+    const evidencePanel = useRef<EvidencePanelHandle>(null);
     const claimId = claimIdFromReviewPath(usePathname());
     const { userId } = useSession();
     const { data: review, error, isLoading, isFetching, refetch } = useGetReviewQuery(claimId ?? skipToken, { refetchOnMountOrArgChange: true });
@@ -58,8 +60,8 @@ export function ReviewDetailView() {
         <div className={styles.layout}>
             <div className={styles.column}>
                 <ClaimPanel claim={review.claim} />
-                <AssessmentPanel assessment={review.assessment} currency={review.claim.currency} documents={review.documents} />
-                <EvidencePanel documents={review.documents} />
+                <AssessmentPanel assessment={review.assessment} currency={review.claim.currency} documents={review.documents} onShowEvidence={(documentId) => evidencePanel.current?.showEvidence(documentId)} />
+                <EvidencePanel key={review.claim.id} ref={evidencePanel} documents={review.documents} />
             </div>
             <div className={styles.column}><DecisionPanel review={review} reviewerId={userId} onDecided={() => void refetch()} /></div>
         </div>
