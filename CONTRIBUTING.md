@@ -46,11 +46,12 @@ From `frontend/`:
 ```bash
 pnpm lint
 pnpm typecheck
+pnpm test
 pnpm build
 ```
 
 From the repository root, run `PYTHONPATH=backend/src python evals/run_local_gates.py` for changes affecting assessment behavior.
-For infrastructure changes, run `bicep build infra/main.bicep`.
+For infrastructure changes, run `az bicep build --file infra/main.bicep`.
 
 ## Submit a pull request
 
@@ -58,6 +59,7 @@ Explain the problem, the approach, and any tradeoffs.
 List the checks you ran and note any that could not run, including the reason.
 Include screenshots for visible UI changes and describe any configuration or migration steps reviewers need.
 Keep unrelated edits out of the pull request and respond to review feedback constructively.
+Ready pull requests from this repository receive an advisory Codex review comment; see [Codex pull request review](docs/codex-review.md) for its setup and limits.
 
 Use `type(scope): summary` for commit messages when practical, such as `fix(api): reject invalid evidence` or `docs: clarify deployment setup`.
 Release notes and version bumps are generated from commit messages on `master`, so keep commits and squash-merge pull request titles in Conventional Commits form.
