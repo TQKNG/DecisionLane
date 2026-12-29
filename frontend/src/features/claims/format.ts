@@ -26,3 +26,18 @@ export function formatDateTime(value: string | undefined): string {
     if (Number.isNaN(time)) return "Not available";
     return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(time);
 }
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+/** Short elapsed time such as "45 min", "3 h" or "2 d", rounded down so a claim never looks older than it is. */
+export function formatWaitingTime(since: string | undefined, now: number): string {
+    const time = since ? Date.parse(since) : Number.NaN;
+    if (Number.isNaN(time)) return "Not available";
+    const elapsed = Math.max(0, now - time);
+    if (elapsed < MINUTE_MS) return "Under 1 min";
+    if (elapsed < HOUR_MS) return `${Math.floor(elapsed / MINUTE_MS)} min`;
+    if (elapsed < DAY_MS) return `${Math.floor(elapsed / HOUR_MS)} h`;
+    return `${Math.floor(elapsed / DAY_MS)} d`;
+}

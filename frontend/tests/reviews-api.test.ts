@@ -14,6 +14,14 @@ describe("listReviewClaims", () => {
         expect(requests[0].url).toBe(`${TEST_BASE_URL}/v1/claims?status=pending_approval`);
         expect(requests[0].headers.get("Authorization")).toBe(`Bearer ${TEST_TOKEN}`);
     });
+
+    it("keeps the two-reviewer flag when the list response includes it", async () => {
+        const claims = [{ ...REVIEW_DETAIL.claim, id: "claim-test-two", requires_two_reviewers: true }, { ...REVIEW_DETAIL.claim, id: "claim-test-one", requires_two_reviewers: false }, REVIEW_DETAIL.claim];
+        const { store } = createApiHarness(() => jsonResponse(200, claims));
+        const result = await store.dispatch(reviewsApi.endpoints.listReviewClaims.initiate({ status: "pending_approval" }));
+
+        expect(result.data?.map((claim) => claim.requires_two_reviewers)).toEqual([true, false, undefined]);
+    });
 });
 
 describe("getReview", () => {

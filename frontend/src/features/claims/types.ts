@@ -33,6 +33,8 @@ export interface RefundClaim {
     currency: string;
     status: ClaimStatus;
     workflow_instance_id?: string | null;
+    /** Copied from the assessment once the list endpoint returns it; absent until then, so treat only `true` as a two-reviewer claim. */
+    requires_two_reviewers?: boolean | null;
     created_at: string;
     updated_at: string;
 }
