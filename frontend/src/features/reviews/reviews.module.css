@@ -25,6 +25,7 @@
 .criteria { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .criterion { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-control); }
 .criterion p { margin: 0; }
+.evidenceCitation { color: var(--foreground); cursor: pointer; text-decoration: underline; text-underline-offset: 0.15em; overflow-wrap: anywhere; text-align: start; }
 .criterionHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .criterionHead h3 { margin: 0; font-size: 16px; }
 .citation { margin: 0; padding-left: var(--space-3); border-left: 3px solid var(--brand); }
@@ -33,7 +34,8 @@
 .provenance { margin: 0; color: var(--muted-foreground); font-size: 12px; }
 
 .evidenceList { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.evidenceItem { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.evidenceItem { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-control); scroll-margin-top: var(--space-4); }
+.evidenceItem:focus, .evidenceCitation:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .evidenceHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .evidenceActions { display: flex; gap: var(--space-2); }
 .fileName { margin: 0; font-weight: 620; overflow-wrap: anywhere; }

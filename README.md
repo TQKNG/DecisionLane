@@ -171,6 +171,7 @@ Run from `frontend/`.
 ```bash
 pnpm lint
 pnpm typecheck
+pnpm test
 pnpm build
 ```
 
