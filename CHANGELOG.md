@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/TQKNG/DecisionLane/compare/v1.0.4...v1.1.0) (2026-12-29)
+
+
+### Features
+
+* **frontend:** open cited evidence from assessment criteria ([#77](https://github.com/TQKNG/DecisionLane/issues/77)) ([ccd4d0a](https://github.com/TQKNG/DecisionLane/commit/ccd4d0a63b5bde93bba27978644e1b5c78d7b8a5))
+
 ## [1.0.4](https://github.com/TQKNG/DecisionLane/compare/v1.0.3...v1.0.4) (2026-12-23)
 
 
