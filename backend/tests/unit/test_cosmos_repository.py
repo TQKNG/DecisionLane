@@ -133,6 +133,34 @@ async def test_list_items_without_type_filter_queries_all_claim_items() -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_claim_ids_with_reviewer_decision_uses_cross_partition_query() -> None:
+    repository = CosmosClaimRepository.__new__(CosmosClaimRepository)
+    container = FakeContainer()
+    container.query_results = [{"claim_id": "claim-1"}]
+    repository._container = container
+
+    claim_ids = await repository.list_claim_ids_with_reviewer_decision(
+        ["claim-1", "claim-2"],
+        "reviewer-1",
+    )
+
+    assert claim_ids == {"claim-1"}
+    assert container.query_options == {
+        "query": (
+            "SELECT DISTINCT c.claim_id FROM c "
+            "WHERE c.item_type = @item_type "
+            "AND c.payload.reviewer_id = @reviewer_id "
+            "AND ARRAY_CONTAINS(@claim_ids, c.claim_id)"
+        ),
+        "parameters": [
+            {"name": "@item_type", "value": "approval"},
+            {"name": "@reviewer_id", "value": "reviewer-1"},
+            {"name": "@claim_ids", "value": ["claim-1", "claim-2"]},
+        ],
+    }
+
+
+@pytest.mark.asyncio
 async def test_create_and_close_use_cosmos_clients() -> None:
     container = FakeContainer()
 

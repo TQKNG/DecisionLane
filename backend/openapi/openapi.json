@@ -640,6 +640,57 @@
         }
       }
     },
+    "/v1/reviews/queue": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "List claims awaiting reviewer decisions",
+        "description": "For a Reviewer or Admin, returns pending claims and whether the current reviewer has already recorded a decision on each claim.",
+        "operationId": "list_review_queue",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewQueueClaim"
+                  },
+                  "type": "array",
+                  "title": "Response List Review Queue"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The bearer token is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated user does not have a required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "EntraBearer": []
+          }
+        ]
+      }
+    },
     "/v1/reviews/{claim_id}": {
       "get": {
         "tags": [
@@ -1959,6 +2010,85 @@
           "download_path"
         ],
         "title": "ReviewEvidenceDocument"
+      },
+      "ReviewQueueClaim": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "customer_email": {
+            "type": "string",
+            "title": "Customer Email"
+          },
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "claim_type": {
+            "$ref": "#/components/schemas/ClaimType"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Reason"
+          },
+          "requested_amount": {
+            "type": "string",
+            "title": "Requested Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "CAD"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ClaimStatus",
+            "default": "draft"
+          },
+          "workflow_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Instance Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "reviewer_has_decided": {
+            "type": "boolean",
+            "title": "Reviewer Has Decided"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "customer_email",
+          "order_id",
+          "claim_type",
+          "reason",
+          "requested_amount",
+          "reviewer_has_decided"
+        ],
+        "title": "ReviewQueueClaim"
       },
       "StripeWebhookResponse": {
         "properties": {

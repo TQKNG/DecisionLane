@@ -16,6 +16,18 @@ describe("listReviewClaims", () => {
     });
 });
 
+describe("listReviewQueue", () => {
+    it("loads pending claims with reviewer-specific decision eligibility", async () => {
+        const claim = { ...REVIEW_DETAIL.claim, reviewer_has_decided: true };
+        const { store, requests } = createApiHarness(() => jsonResponse(200, [claim]));
+        const result = await store.dispatch(reviewsApi.endpoints.listReviewQueue.initiate());
+
+        expect(result.data).toEqual([claim]);
+        expect(requests[0].url).toBe(`${TEST_BASE_URL}/v1/reviews/queue`);
+        expect(requests[0].headers.get("Authorization")).toBe(`Bearer ${TEST_TOKEN}`);
+    });
+});
+
 describe("getReview", () => {
     it("loads the review detail for an encoded claim id", async () => {
         const { store, requests } = createApiHarness(() => jsonResponse(200, REVIEW_DETAIL));
@@ -39,15 +51,15 @@ describe("decideReview", () => {
         let queueLoads = 0;
         const { store, requests } = createApiHarness((request) => {
             if (request.method === "POST") return jsonResponse(202, { status: "accepted" });
-            if (request.url.endsWith("/v1/claims?status=pending_approval")) {
+            if (request.url.endsWith("/v1/reviews/queue")) {
                 queueLoads += 1;
-                return jsonResponse(200, [REVIEW_DETAIL.claim]);
+                return jsonResponse(200, [{ ...REVIEW_DETAIL.claim, reviewer_has_decided: false }]);
             }
             reviewLoads += 1;
             return jsonResponse(200, REVIEW_DETAIL);
         });
         const subscription = store.dispatch(reviewsApi.endpoints.getReview.initiate("claim-test-001"));
-        const queueSubscription = store.dispatch(reviewsApi.endpoints.listReviewClaims.initiate({ status: "pending_approval" }));
+        const queueSubscription = store.dispatch(reviewsApi.endpoints.listReviewQueue.initiate());
         await subscription;
         await queueSubscription;
 

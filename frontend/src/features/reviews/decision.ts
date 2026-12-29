@@ -1,6 +1,5 @@
 import { sortClaimsByUpdated } from "@/features/claims/status";
-import type { RefundClaim } from "@/features/claims/types";
-import { REVIEW_DECISIONS, type ApprovalRecord, type ReviewDecision, type ReviewDetail } from "@/features/reviews/types";
+import { REVIEW_DECISIONS, type ApprovalRecord, type ReviewDecision, type ReviewDetail, type ReviewQueueClaim } from "@/features/reviews/types";
 
 // Limits mirror ApprovalRequest in backend/api/routers/reviews.py.
 export const COMMENT_MIN_LENGTH = 3;
@@ -24,9 +23,10 @@ export function validateDecisionForm(values: DecisionFormValues): DecisionFormEr
     return errors;
 }
 
-export function nextReviewClaim(claims: readonly RefundClaim[], currentClaimId: string): RefundClaim | undefined {
-    const pendingClaims = claims.filter((claim) => claim.status === "pending_approval" && claim.id !== currentClaimId);
-    return sortClaimsByUpdated(pendingClaims).reverse()[0];
+export function nextReviewClaim(claims: readonly ReviewQueueClaim[], currentClaimId: string): ReviewQueueClaim | undefined {
+    const pendingClaims = claims.filter((claim) => claim.status === "pending_approval" && claim.id !== currentClaimId && !claim.reviewer_has_decided);
+    const oldestClaim = sortClaimsByUpdated(pendingClaims).at(-1);
+    return oldestClaim ? pendingClaims.find((claim) => claim.id === oldestClaim.id) : undefined;
 }
 
 export interface ReviewProgress {
@@ -53,6 +53,21 @@ export function reviewProgress(review: ReviewDetail, reviewerId: string): Review
         canDecide: pending && !yourDecision,
         awaitingSecondReviewer: pending && requiredApprovals === 2 && approvedCount === 1,
     };
+}
+
+export interface DecisionConfirmation {
+    variant: "info" | "success";
+    message: string;
+}
+
+export function decisionConfirmation(progress: ReviewProgress, submissionAccepted: boolean): DecisionConfirmation | undefined {
+    if (progress.yourDecision) {
+        const decision = progress.yourDecision.decision === "approve" ? "approved" : "rejected";
+        const awaitingSecondReviewer = progress.awaitingSecondReviewer ? " It now needs a decision from a second reviewer." : "";
+        return { variant: "success", message: `You ${decision} this claim.${awaitingSecondReviewer}` };
+    }
+    if (submissionAccepted) return { variant: "info", message: "Your decision was sent. This page updates when the workflow records it." };
+    return undefined;
 }
 
 export function formatPercent(fraction: number | null | undefined): string {

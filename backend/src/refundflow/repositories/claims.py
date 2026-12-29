@@ -27,6 +27,11 @@ class ClaimRepository(Protocol):
         claim_id:str,
         item_type:str| None = None) -> list[ClaimAggregateItem]:
         ...
+
+    async def list_claim_ids_with_reviewer_decision(
+        self, claim_ids: list[str], reviewer_id: str
+    ) -> set[str]:
+        ...
     
     async def list_claims(
         self, 
@@ -72,6 +77,19 @@ class InMemoryClaimRepository:
         if item_type:
             items = [item for item in items if item.item_type == item_type]
         return [item.model_copy(deep=True) for item in items]
+
+    async def list_claim_ids_with_reviewer_decision(
+        self, claim_ids: list[str], reviewer_id: str
+    ) -> set[str]:
+        return {
+            claim_id
+            for claim_id in claim_ids
+            if any(
+                item.item_type == "approval"
+                and item.payload.get("reviewer_id") == reviewer_id
+                for item in self._items.get(claim_id, [])
+            )
+        }
 
     async def list_claims(
         self,

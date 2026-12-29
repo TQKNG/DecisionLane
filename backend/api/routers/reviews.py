@@ -53,6 +53,10 @@ class ReviewDetail(BaseModel):
     approvals: list[ApprovalRecord]
 
 
+class ReviewQueueClaim(RefundClaim):
+    reviewer_has_decided: bool
+
+
 class ApprovalRequest(BaseModel):
     decision: str = Field(
         description="Reviewer decision; must be either `approve` or `reject`.",
@@ -95,6 +99,36 @@ async def list_claims(
     if "Customer" in user.roles and not user.roles.intersection({"Reviewer", "Admin"}):
         customer_id = user.user_id
     return await repository.list_claims(customer_id, requested_status)
+
+
+@router.get(
+    "/reviews/queue",
+    response_model=list[ReviewQueueClaim],
+    tags=["reviews"],
+    operation_id="list_review_queue",
+    summary="List claims awaiting reviewer decisions",
+    description=(
+        "For a Reviewer or Admin, returns pending claims and whether the current "
+        "reviewer has already recorded a decision on each claim."
+    ),
+    responses=error_responses(401, 403),
+)
+async def list_review_queue(
+    user: Annotated[CurrentUser, Depends(require_roles("Reviewer", "Admin"))],
+    repository: ClaimRepositoryDep,
+) -> list[ReviewQueueClaim]:
+    claims = await repository.list_claims(status=ClaimStatus.PENDING_APPROVAL.value)
+    decided_claim_ids = await repository.list_claim_ids_with_reviewer_decision(
+        [claim.id for claim in claims],
+        user.user_id,
+    )
+    return [
+        ReviewQueueClaim(
+            **claim.model_dump(),
+            reviewer_has_decided=claim.id in decided_claim_ids,
+        )
+        for claim in claims
+    ]
 
 
 @router.get(

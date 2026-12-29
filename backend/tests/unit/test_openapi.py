@@ -23,6 +23,7 @@ EXPECTED_OPERATIONS = {
         "/v1/claims/{claim_id}/uploads/{document_id}/complete",
     ): ("complete_claim_upload", "uploads", "202", True, True),
     ("post", "/v1/claims/{claim_id}/submit"): ("submit_claim", "uploads", "202", True, True),
+    ("get", "/v1/reviews/queue"): ("list_review_queue", "reviews", "200", True, False),
     ("get", "/v1/reviews/{claim_id}"): ("get_review", "reviews", "200", True, True),
     (
         "get",
@@ -52,6 +53,7 @@ EXPECTED_ROLES = {
         "/v1/claims/{claim_id}/uploads/{document_id}/complete",
     ): ("Customer",),
     ("post", "/v1/claims/{claim_id}/submit"): ("Customer",),
+    ("get", "/v1/reviews/queue"): ("Reviewer", "Admin"),
     ("get", "/v1/reviews/{claim_id}"): ("Reviewer", "Admin"),
     (
         "get",

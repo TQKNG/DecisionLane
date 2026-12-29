@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { COMMENT_MAX_LENGTH, formatPercent, nextReviewClaim, reviewProgress, validateDecisionForm } from "@/features/reviews/decision";
+import { COMMENT_MAX_LENGTH, decisionConfirmation, formatPercent, nextReviewClaim, reviewProgress, validateDecisionForm } from "@/features/reviews/decision";
+import type { RefundClaim } from "@/features/claims/types";
 import { claimIdFromReviewPath, reviewDetailHref } from "@/features/reviews/routes";
-import type { ApprovalRecord, ReviewDetail } from "@/features/reviews/types";
+import type { ApprovalRecord, ReviewDetail, ReviewQueueClaim } from "@/features/reviews/types";
 import { REVIEW_DETAIL } from "./support/review-fixtures";
 
 function approval(reviewerId: string, decision: ApprovalRecord["decision"]): ApprovalRecord {
@@ -15,6 +16,10 @@ function review(overrides: { approvals?: ApprovalRecord[]; twoReviewers?: boolea
         assessment: { ...REVIEW_DETAIL.assessment, requires_two_reviewers: overrides.twoReviewers ?? false },
         approvals: overrides.approvals ?? [],
     };
+}
+
+function queueClaim(claim: RefundClaim, reviewerHasDecided = false): ReviewQueueClaim {
+    return { ...claim, reviewer_has_decided: reviewerHasDecided };
 }
 
 describe("validateDecisionForm", () => {
@@ -52,20 +57,47 @@ describe("reviewProgress", () => {
 
 describe("nextReviewClaim", () => {
     it("chooses the oldest pending claim after excluding the current claim", () => {
-        const newer = { ...REVIEW_DETAIL.claim, id: "claim-newer", updated_at: "2026-01-05T12:00:00Z" };
-        const older = { ...REVIEW_DETAIL.claim, id: "claim-older", updated_at: "2026-01-01T12:00:00Z" };
+        const newer = queueClaim({ ...REVIEW_DETAIL.claim, id: "claim-newer", updated_at: "2026-01-05T12:00:00Z" });
+        const older = queueClaim({ ...REVIEW_DETAIL.claim, id: "claim-older", updated_at: "2026-01-01T12:00:00Z" });
 
-        expect(nextReviewClaim([newer, REVIEW_DETAIL.claim, older], REVIEW_DETAIL.claim.id)?.id).toBe(older.id);
+        expect(nextReviewClaim([newer, queueClaim(REVIEW_DETAIL.claim), older], REVIEW_DETAIL.claim.id)?.id).toBe(older.id);
     });
 
     it("returns no claim when the current claim is the only one pending", () => {
-        expect(nextReviewClaim([REVIEW_DETAIL.claim], REVIEW_DETAIL.claim.id)).toBeUndefined();
+        expect(nextReviewClaim([queueClaim(REVIEW_DETAIL.claim)], REVIEW_DETAIL.claim.id)).toBeUndefined();
     });
 
     it("ignores claims that are no longer awaiting review", () => {
         const approved = { ...REVIEW_DETAIL.claim, id: "claim-approved", status: "approved" as const };
 
-        expect(nextReviewClaim([approved], REVIEW_DETAIL.claim.id)).toBeUndefined();
+        expect(nextReviewClaim([queueClaim(approved)], REVIEW_DETAIL.claim.id)).toBeUndefined();
+    });
+
+    it("skips an older pending claim already decided by this reviewer", () => {
+        const alreadyDecided = queueClaim({ ...REVIEW_DETAIL.claim, id: "claim-decided", updated_at: "2026-01-01T12:00:00Z" }, true);
+        const available = queueClaim({ ...REVIEW_DETAIL.claim, id: "claim-available", updated_at: "2026-01-02T12:00:00Z" });
+
+        expect(nextReviewClaim([alreadyDecided, available], REVIEW_DETAIL.claim.id)?.id).toBe(available.id);
+    });
+});
+
+describe("decisionConfirmation", () => {
+    it("shows a recorded decision after the review refresh, even after mutation success", () => {
+        const progress = reviewProgress(review({ twoReviewers: true, approvals: [approval("reviewer-a", "approve")] }), "reviewer-a");
+
+        expect(decisionConfirmation(progress, true)).toEqual({
+            variant: "success",
+            message: "You approved this claim. It now needs a decision from a second reviewer.",
+        });
+    });
+
+    it("keeps the accepted confirmation while the review has not recorded the decision", () => {
+        const progress = reviewProgress(review(), "reviewer-a");
+
+        expect(decisionConfirmation(progress, true)).toEqual({
+            variant: "info",
+            message: "Your decision was sent. This page updates when the workflow records it.",
+        });
     });
 });
 

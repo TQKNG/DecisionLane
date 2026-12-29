@@ -83,6 +83,26 @@ class CosmosClaimRepository:
         )
         return [ClaimAggregateItem.model_validate(item) async for item in iterator]
 
+    async def list_claim_ids_with_reviewer_decision(
+        self, claim_ids: list[str], reviewer_id: str
+    ) -> set[str]:
+        if not claim_ids:
+            return set()
+        iterator = self._container.query_items(
+            query=(
+                "SELECT DISTINCT c.claim_id FROM c "
+                "WHERE c.item_type = @item_type "
+                "AND c.payload.reviewer_id = @reviewer_id "
+                "AND ARRAY_CONTAINS(@claim_ids, c.claim_id)"
+            ),
+            parameters=[
+                {"name": "@item_type", "value": "approval"},
+                {"name": "@reviewer_id", "value": reviewer_id},
+                {"name": "@claim_ids", "value": claim_ids},
+            ],
+        )
+        return {item["claim_id"] async for item in iterator}
+
     async def list_claims(
         self,
         customer_id: str | None = None,

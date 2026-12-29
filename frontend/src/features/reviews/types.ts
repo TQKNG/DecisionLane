@@ -2,6 +2,10 @@
 
 import type { RefundClaim } from "@/features/claims/types";
 
+export interface ReviewQueueClaim extends RefundClaim {
+    reviewer_has_decided: boolean;
+}
+
 export type CriterionStatus = "pass" | "fail" | "review";
 
 export interface PolicyCitation {

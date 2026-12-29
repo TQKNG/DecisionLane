@@ -8,8 +8,8 @@ import { Card } from "@/components/ui/card";
 import { TextareaField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { presentClaimStatus } from "@/features/claims/status";
-import { useDecideReviewMutation, useListReviewClaimsQuery } from "@/features/reviews/api";
-import { COMMENT_MAX_LENGTH, EMPTY_DECISION_FORM, nextReviewClaim, reviewProgress, validateDecisionForm, type DecisionFormErrors, type DecisionFormValues } from "@/features/reviews/decision";
+import { useDecideReviewMutation, useListReviewQueueQuery } from "@/features/reviews/api";
+import { COMMENT_MAX_LENGTH, decisionConfirmation, EMPTY_DECISION_FORM, nextReviewClaim, reviewProgress, validateDecisionForm, type DecisionFormErrors, type DecisionFormValues } from "@/features/reviews/decision";
 import { reviewDetailHref, REVIEW_HOME } from "@/features/reviews/routes";
 import type { ReviewDecision, ReviewDetail } from "@/features/reviews/types";
 import { isApiError } from "@/lib/api/base-query";
@@ -30,12 +30,13 @@ export function DecisionPanel({ review, reviewerId, onDecided }: { review: Revie
     const [values, setValues] = useState<DecisionFormValues>(EMPTY_DECISION_FORM);
     const [errors, setErrors] = useState<DecisionFormErrors>({});
     const [decide, { isLoading, error, isSuccess, reset }] = useDecideReviewMutation();
-    const { data: pendingClaims, error: queueError, isFetching: isFetchingQueue, refetch: refetchQueue } = useListReviewClaimsQuery(
-        { status: "pending_approval" },
+    const { data: pendingClaims, error: queueError, isFetching: isFetchingQueue, refetch: refetchQueue } = useListReviewQueueQuery(
+        undefined,
         { skip: !isSuccess, refetchOnMountOrArgChange: true },
     );
     const status = presentClaimStatus(review.claim.status);
     const nextClaim = pendingClaims ? nextReviewClaim(pendingClaims, review.claim.id) : undefined;
+    const confirmation = decisionConfirmation(progress, isSuccess);
 
     async function submit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -47,8 +48,8 @@ export function DecisionPanel({ review, reviewerId, onDecided }: { review: Revie
     }
 
     let action: React.ReactNode;
-    if (isSuccess) action = <div className={styles.decisionSuccess}>
-        <Notice variant="info">Your decision was sent. This page updates when the workflow records it.</Notice>
+    if (isSuccess && confirmation) action = <div className={styles.decisionSuccess}>
+        <Notice variant={confirmation.variant}>{confirmation.message}</Notice>
         {queueError ? <>
             <Notice variant="warning">We could not load the review queue. Retry before opening another claim.</Notice>
             <div className={styles.decisionActions}>
@@ -63,7 +64,7 @@ export function DecisionPanel({ review, reviewerId, onDecided }: { review: Revie
             {BACK_TO_QUEUE}
         </div> : <Notice variant="info">Queue is clear. <Link href={REVIEW_HOME}>Back to the review queue</Link></Notice>}
     </div>;
-    else if (progress.yourDecision) action = <Notice variant="success">You {progress.yourDecision.decision === "approve" ? "approved" : "rejected"} this claim.{progress.awaitingSecondReviewer && " It now needs a decision from a second reviewer."}</Notice>;
+    else if (confirmation) action = <Notice variant={confirmation.variant}>{confirmation.message}</Notice>;
     else if (!progress.canDecide) action = <Notice variant="info">This claim is not awaiting a decision. Current status: {status.label}.</Notice>;
     else action = <form className={styles.decisionForm} onSubmit={(event) => void submit(event)} noValidate>
         {progress.awaitingSecondReviewer && <Notice variant="info">Another reviewer approved this claim. Your decision completes the review.</Notice>}
